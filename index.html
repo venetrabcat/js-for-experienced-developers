@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>Document</title>
+</head>
+<body>
+    <script>
+        const onLoad = (evt)=> {
+            const componentName = evt.currentTarget.dataset.name;
+            const componentElement = document.createElement(componentName);
+            document.body.append(componentElement);
+        }
+
+        const onError = (err)=> {
+            console.error('Не удалось загрузить веб-компонент:', err);
+        }
+
+        const components = ['my-select'];
+
+        components.forEach(component=>{
+            const script = document.createElement('script');
+            script.src = `./${component}.js`;
+            script.defer = true;
+            script.dataset.name = component;
+            script.addEventListener('load', onLoad);
+            script.addEventListener('error', onError);
+            document.body.append(script);
+        });
+    </script>
+</body>
+</html>
