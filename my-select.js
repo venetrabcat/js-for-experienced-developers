@@ -14,6 +14,10 @@ class MySelect extends HTMLElement {
     #shadow;
     #boundTogglePopup;
     #boundCloseOnOutsideClick;
+    #optionsData = [];
+    #selectedValues = new Set();
+    #boundOnOptionChange;
+    #boundOnSearchInput;
 
     constructor(){
         super();
@@ -24,11 +28,29 @@ class MySelect extends HTMLElement {
         this.#createTemplate();
         this.#renderOptions();
         this.#bindOutsideClick();
+        this.#updateButtonText();
     }
 
     disconnectedCallback() {
         this.#selectButton.removeEventListener("click", this.#boundTogglePopup);
+        this.#optionsBox.removeEventListener("change", this.#boundOnOptionChange);
+        this.#selectPopupSearch.removeEventListener("input", this.#boundOnSearchInput);
         document.removeEventListener("click", this.#boundCloseOnOutsideClick);
+    }
+
+    get value() {
+        return [...this.#selectedValues].join(",");
+    }
+
+    set value(newValue) {
+        const values = (newValue ?? "")
+            .split(",")
+            .map(value => value.trim())
+            .filter(Boolean);
+
+        this.#selectedValues = new Set(values);
+        this.#syncCheckboxes();
+        this.#updateButtonText();
     }
 
     #createTemplate() {
@@ -130,7 +152,9 @@ class MySelect extends HTMLElement {
 
             <button class="select-button"></button>
             <div class="select-popup">
-                <input placeholder="Search..." class="select-popup-search" />
+                <slot name="search">
+                    <input placeholder="Search..." class="select-popup-search" />
+                </slot>
                 <div class="select-popup-options"></div>
             </div>
         `;
@@ -145,6 +169,29 @@ class MySelect extends HTMLElement {
         this.#selectButton.addEventListener("click", this.#boundTogglePopup = (e) => {
             e.stopPropagation();
             this.#togglePopup();
+        });
+
+        this.#optionsBox.addEventListener("change", this.#boundOnOptionChange = (e) => {
+            const checkbox = e.target;
+            if (checkbox.tagName !== "INPUT") {
+                return;
+            }
+
+            const label = checkbox.closest(".option");
+            const { value } = label.dataset;
+
+            if (checkbox.checked) {
+                this.#selectedValues.add(value);
+            } else {
+                this.#selectedValues.delete(value);
+            }
+
+            this.#updateButtonText();
+            this.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+
+        this.#selectPopupSearch.addEventListener("input", this.#boundOnSearchInput = (e) => {
+            this.#filterOptions(e.target.value);
         });
     }
 
@@ -169,12 +216,18 @@ class MySelect extends HTMLElement {
         return [...this.querySelectorAll("option")].map(option => ({
             value: option.value,
             text: option.textContent,
+            selected: option.hasAttribute("selected"),
         }));
     }
 
     #renderOptions() {
-        this.#fillOptions(this.#collectOptions());
-        this.querySelectorAll('option').forEach(el => el.remove());
+        this.#optionsData = this.#collectOptions();
+        this.#optionsData
+            .filter(({ selected }) => selected)
+            .forEach(({ value }) => this.#selectedValues.add(value));
+
+        this.#fillOptions(this.#optionsData);
+        this.querySelectorAll("option").forEach(el => el.remove());
     }
 
     #fillOptions(options) {
@@ -189,9 +242,37 @@ class MySelect extends HTMLElement {
         options.forEach(({ value, text }) => {
             const fragment = template.content.cloneNode(true);
             const label = fragment.querySelector(".option");
+            const checkbox = fragment.querySelector("input");
             label.dataset.value = value;
             label.querySelector(".option-text").textContent = text;
+            checkbox.checked = this.#selectedValues.has(value);
             this.#optionsBox.append(label);
+        });
+    }
+
+    #syncCheckboxes() {
+        this.#optionsBox.querySelectorAll(".option").forEach(label => {
+            const checkbox = label.querySelector("input");
+            checkbox.checked = this.#selectedValues.has(label.dataset.value);
+        });
+    }
+
+    #updateButtonText() {
+        const selectedTexts = this.#optionsData
+            .filter(({ value }) => this.#selectedValues.has(value))
+            .map(({ text }) => text);
+
+        this.#selectButton.textContent = selectedTexts.length
+            ? selectedTexts.join(", ")
+            : "Выберите...";
+    }
+
+    #filterOptions(query) {
+        const normalizedQuery = query.trim().toLowerCase();
+
+        this.#optionsBox.querySelectorAll(".option").forEach(label => {
+            const text = label.querySelector(".option-text").textContent.toLowerCase();
+            label.style.display = text.includes(normalizedQuery) ? "" : "none";
         });
     }
 }

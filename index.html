@@ -21,10 +21,12 @@
 </head>
 <body>
     <script>
-        const onLoad = (evt)=> {
-            const componentName = evt.currentTarget.dataset.name;
-            const webComponent = document.createElement(componentName);
+        const onLoad = ()=> {
+            if (!customElements.get("my-select") || !customElements.get("my-panel")) {
+                return;
+            }
 
+            const select = document.createElement("my-select");
             const options = [
                 { value: "opt1", text: "Option 1" },
                 { value: "opt2", text: "Option 2" },
@@ -34,24 +36,36 @@
                 const option = document.createElement("option");
                 option.value = opt.value;
                 option.textContent = opt.text;
-                webComponent.appendChild(option);
+                select.appendChild(option);
             });
-            document.body.append(webComponent);
+
+            const slot = document.createElement("div");
+            slot.slot = "body";
+            slot.appendChild(select);
+
+            const slot2 = document.createElement("div");
+            slot2.slot = "header";
+            slot2.textContent = "Выберите опцию из списка"
+
+            const panel = document.createElement("my-panel");
+            panel.appendChild(slot);
+            panel.appendChild(slot2);
+            document.body.append(panel);
         }
 
         const onError = (err)=> {
-            console.error('Не удалось загрузить веб-компонент:', err);
+            console.error("Не удалось загрузить веб-компонент:", err);
         }
 
-        const components = ['my-select'];
+        const components = ["my-select", "my-panel"];
 
-        components.forEach(component=>{
-            const script = document.createElement('script');
+        components.forEach(component => {
+            const script = document.createElement("script");
             script.src = `./${component}.js`;
             script.defer = true;
             script.dataset.name = component;
-            script.addEventListener('load', onLoad);
-            script.addEventListener('error', onError);
+            script.addEventListener("load", onLoad);
+            script.addEventListener("error", onError);
             document.body.append(script);
         });
     </script>
