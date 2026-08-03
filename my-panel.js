@@ -96,18 +96,11 @@ class MyPanel extends HTMLElement {
           border-top: 1px solid #e5e7eb;
           font-size: 0.875rem;
         }
-        .fallback-header {
-          display: none;
-        }
-        :host(:not([has-header-slot])) .fallback-header {
-          display: block;
-        }
       </style>
       <div class="panel">
         <div class="header">
           <div class="title">
             <slot name="header"></slot>
-            <span class="fallback-header"></span>
           </div>
           <span class="toggle-icon">▼</span>
         </div>
