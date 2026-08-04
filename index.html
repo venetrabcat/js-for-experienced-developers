@@ -43,13 +43,10 @@
             slot.slot = "body";
             slot.appendChild(select);
 
-            const slot2 = document.createElement("div");
-            slot2.slot = "header";
-            slot2.textContent = "Выберите опцию из списка"
-
             const panel = document.createElement("my-panel");
+            panel.setAttribute("header", "Панель выбора");
+            panel.setAttribute("sub-header", "Выберите опцию из списка");
             panel.appendChild(slot);
-            panel.appendChild(slot2);
             document.body.append(panel);
         }
 

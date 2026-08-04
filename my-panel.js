@@ -1,4 +1,14 @@
 class MyPanel extends HTMLElement {
+    static observedAttributes = ['header', 'sub-header'];
+
+    get #headerText() {
+        return this.getAttribute('header') || 'Default header';
+    }
+
+    get #subHeaderText() {
+        return this.getAttribute('sub-header') || '';
+    }
+
     static {
         const componentName = document.currentScript?.dataset.name;
         if (!customElements.get(componentName)) {
@@ -20,7 +30,7 @@ class MyPanel extends HTMLElement {
 
     constructor() {
         super();
-        this.#shadow = this.attachShadow({ mode: "open" });
+        this.#shadow = this.attachShadow({mode: "open"});
         this.#render();
         this.#bindEvents();
         this.#initResizeObserver();
@@ -40,7 +50,7 @@ class MyPanel extends HTMLElement {
         this.#updateIcon();
         this.dispatchEvent(new CustomEvent("toggle", {
             bubbles: true,
-            detail: { collapsed: this.#collapsed }
+            detail: {collapsed: this.#collapsed}
         }));
     }
 
@@ -57,61 +67,73 @@ class MyPanel extends HTMLElement {
     }
 
     #render() {
+        this.#shadow.innerHTML = "";
         const template = document.createElement("template");
-        template.innerHTML = `
-      <style>
-        :host { display: block; font-family: system-ui, sans-serif; margin-bottom: 0.5rem; }
-        .panel { border: 1px solid #d1d5db; border-radius: 0.5rem; background: white; }
-        .header {
-          display: flex;
-          justify-content: space-between;
-          align-items: center;
-          padding: 0.75rem 1rem;
-          background: #f9fafb;
-          font-weight: 500;
-          border-bottom: 1px solid #e5e7eb;
-          cursor: default;
-        }
-        :host([toggleable]) .header,
-        .toggleable .header {
-          cursor: pointer;
-        }
-        .title { flex: 1; }
-        .toggle-icon {
-          user-select: none;
-          margin-left: 0.5rem;
-          transition: transform 0.2s;
-          display: inline-block;
-        }
-        .content {
-          transition: height 0.25s ease-out;
-        }
-        .content-inner {
-          padding: 1rem;
-        }
-        ::slotted([slot="footer"]) {
-          display: block;
-          padding: 0.75rem 1rem;
-          background: #fefce8;
-          border-top: 1px solid #e5e7eb;
-          font-size: 0.875rem;
-        }
-      </style>
-      <div class="panel">
-        <div class="header">
-          <div class="title">
-            <slot name="header"></slot>
-          </div>
-          <span class="toggle-icon">▼</span>
-        </div>
-        <div class="content">
-          <div class="content-inner">
-            <slot name="body"></slot>
-          </div>
-          <slot name="footer"></slot>
-        </div>
-      </div>
-    `;
+        template.innerHTML =
+            `
+                <style>
+                    :host { display: block; font-family: system-ui, sans-serif; margin-bottom: 0.5rem; }
+                    .panel { border: 1px solid #d1d5db; border-radius: 0.5rem; background: white; }
+                    .header {
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    padding: 0.75rem 1rem;
+                    background: #f9fafb;
+                    font-weight: 500;
+                    border-bottom: 1px solid #e5e7eb;
+                    cursor: default;
+                    }
+                    :host([toggleable]) .header,
+                    .toggleable .header {
+                    cursor: pointer;
+                    }
+                    .panel-sub-header-text {
+                    display: block;
+                    margin-top: 0.375rem;
+                    color: #64748b;
+                    font-size: 0.875rem;
+                    font-weight: 400;
+                    }
+                    .title { flex: 1; }
+                    .toggle-icon {
+                    user-select: none;
+                    margin-left: 0.5rem;
+                    transition: transform 0.2s;
+                    display: inline-block;
+                    }
+                    .content {
+                    transition: height 0.25s ease-out;
+                    }
+                    .content-inner {
+                    padding: 1rem;
+                    }
+                    ::slotted([slot="footer"]) {
+                    display: block;
+                    padding: 0.75rem 1rem;
+                    background: #fefce8;
+                    border-top: 1px solid #e5e7eb;
+                    font-size: 0.875rem;
+                    }
+                </style>
+                <div class="panel">
+                    <div class="header">
+                        <div class="title">
+                            <div class="title">
+                                <span class="panel-header-text">${this.#headerText}</span>
+                                <span class="panel-sub-header-text" ${this.#subHeaderText ? '' : 'hidden'}>${this.#subHeaderText}</span>
+                            </div>
+                        </div>
+                        <span class="toggle-icon">▼</span>
+                    </div>
+                    <div class="content">
+                        <div class="content-inner">
+                            <slot name="body"></slot>
+                        </div>
+                        <slot name="footer"></slot>
+                    </div>
+                </div>
+        `;
         this.#shadow.innerHTML = "";
         this.#shadow.append(template.content.cloneNode(true));
 
@@ -123,7 +145,7 @@ class MyPanel extends HTMLElement {
 
     #bindEvents() {
         this.#boundOnHeaderClick = () => {
-            if (this.#toggleable){
+            if (this.#toggleable) {
                 this.toggle()
             }
         };
@@ -156,8 +178,7 @@ class MyPanel extends HTMLElement {
             this.#contentWrapper.style.height = currentHeight + "px";
             this.#contentWrapper.offsetHeight;
             this.#contentWrapper.style.height = "0px";
-        }
-        else {
+        } else {
             this.#contentWrapper.style.height = "auto";
             const fullHeight = this.#contentWrapper.scrollHeight;
             this.#contentWrapper.style.height = "0px";
@@ -174,7 +195,7 @@ class MyPanel extends HTMLElement {
                 }
                 this.#contentWrapper.removeEventListener("transitionend", onEnd);
             };
-            this.#contentWrapper.addEventListener("transitionend", onEnd, { once: true });
+            this.#contentWrapper.addEventListener("transitionend", onEnd, {once: true});
         } else {
             this.#contentWrapper.style.height = this.#collapsed ? "0px" : "auto";
             if (!this.#collapsed) {
@@ -189,4 +210,26 @@ class MyPanel extends HTMLElement {
         }
     }
 
+    attributeChangedCallback(name, oldValue, newValue) {
+        if (oldValue === newValue || !this.#shadow) {
+            return;
+        }
+
+        if (name === 'header') {
+            const header = this.#shadow.querySelector('.panel-header-text');
+
+            if (header) {
+                header.textContent = this.#headerText;
+            }
+        }
+
+        if (name === 'sub-header') {
+            const subHeader = this.#shadow.querySelector('.panel-sub-header-text');
+
+            if (subHeader) {
+                subHeader.textContent = this.#subHeaderText;
+                subHeader.hidden = !this.#subHeaderText;
+            }
+        }
+    }
 }
