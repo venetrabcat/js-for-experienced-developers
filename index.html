@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="ie=edge">
+    <title>Document</title>
+    <style>
+        :root {
+            --select-border-color: #cbd5e1;
+            --select-button-background: #ffffff;
+            --select-icon-color: #64748b;
+            --select-border-color-hover: #94a3b8;
+            --select-popup-background: #ffffff;
+            --select-button-border-color: #cccccc;
+            --select-search-border-color: #dbe2ea;
+            --select-search-background: #f8fafc;
+            --select-option-hover-background: #f1f5f9;
+        }
+    </style>
+</head>
+<body>
+    <script>
+        const onLoad = ()=> {
+            if (!customElements.get("my-select") || !customElements.get("my-panel")) {
+                return;
+            }
+
+            const select = document.createElement("my-select");
+            const options = [
+                { value: "opt1", text: "Option 1" },
+                { value: "opt2", text: "Option 2" },
+                { value: "opt3", text: "Option 3" }
+            ];
+            options.forEach(opt => {
+                const option = document.createElement("option");
+                option.value = opt.value;
+                option.textContent = opt.text;
+                select.appendChild(option);
+            });
+
+            const slot = document.createElement("div");
+            slot.slot = "body";
+            slot.appendChild(select);
+
+            const panel = document.createElement("my-panel");
+            panel.setAttribute("header", "Панель выбора");
+            panel.setAttribute("sub-header", "Выберите опцию из списка");
+            panel.appendChild(slot);
+            document.body.append(panel);
+        }
+
+        const onError = (err)=> {
+            console.error("Не удалось загрузить веб-компонент:", err);
+        }
+
+        const components = ["my-select", "my-panel"];
+
+        components.forEach(component => {
+            const script = document.createElement("script");
+            script.src = `./${component}.js`;
+            script.defer = true;
+            script.dataset.name = component;
+            script.addEventListener("load", onLoad);
+            script.addEventListener("error", onError);
+            document.body.append(script);
+        });
+    </script>
+</body>
+</html>
